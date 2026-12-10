@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day-by-Day Schedule &amp; To-Do</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --done: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 1.25rem;
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    header h1 { font-size: 1.5rem; }
+    header p { color: var(--muted); font-size: 0.9rem; }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.55rem 0.95rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #1d4ed8; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { background: #f9fafb; }
+
+    .btn-danger {
+      background: transparent;
+      color: #dc2626;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 0.35rem;
+    }
+
+    .btn-danger:hover { background: #fef2f2; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.1rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .field {
+      margin-bottom: 0.75rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 0.48rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 0.45rem;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .custom-add {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .day-tabs {
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .day-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .day-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+    }
+
+    .day-header .stats {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .timeline {
+      border-top: 1px solid var(--border);
+    }
+
+    .hour-row {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      min-height: 58px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hour-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 0.5rem 0.5rem 0 0;
+      text-align: right;
+      user-select: none;
+    }
+
+    .hour-slot {
+      padding: 0.35rem 0.6rem;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .task-block {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.55rem;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .task-block.done {
+      opacity: 0.65;
+      background: #ecfdf5;
+      border-left-color: var(--done);
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .task-left input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .task-block.done .task-title {
+      text-decoration: line-through;
+    }
+
+    .task-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Day-by-Day Calendar To-Do</h1>
+        <p>AP Physics defaults to 2 hrs; SAT, Soccer, 2-Mile Run, Workout at Home &amp; Taekwondo default to 1 hr.</p>
+      </div>
+      <button class="btn btn-secondary" id="resetBtn" type="button">Reset Defaults</button>
+    </header>
+
+    <div class="layout">
+      <aside class="panel">
+        <h2>Schedule an Activity</h2>
+        <form id="scheduleForm">
+          <div class="field">
+            <label for="activitySelect">Activity</label>
+            <select id="activitySelect"></select>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="daySelect">Day</label>
+              <select id="daySelect">
+                <option>Monday</option>
+                <option>Tuesday</option>
+                <option>Wednesday</option>
+                <option>Thursday</option>
+                <option>Friday</option>
+                <option>Saturday</option>
+                <option>Sunday</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="hourSelect">Start Time</label>
+              <select id="hourSelect"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="durationInput">Duration (hours)</label>
+            <input id="durationInput" type="number" min="0.5" max="6" step="0.5" value="1" required />
+          </div>
+
+          <button class="btn" type="submit" style="width: 100%;">Add to Day</button>
+        </form>
+
+        <div class="custom-add">
+          <h2>Create Custom Activity</h2>
+          <form id="customActivityForm">
+            <div class="field">
+              <label for="customName">Activity Name</label>
+              <input id="customName" type="text" placeholder="e.g., Piano Practice" required />
+            </div>
+            <div class="field">
+              <label for="customDuration">Default Duration (hours)</label>
+              <input id="customDuration" type="number" min="0.5" max="6" step="0.5" value="1" required />
+            </div>
+            <button class="btn btn-secondary" type="submit" style="width: 100%;">Save Activity Type</button>
+          </form>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="day-tabs" id="dayTabs"></div>
+        <div class="day-header">
+          <h2 id="activeDayTitle" style="margin: 0;">Monday</h2>
+          <span class="stats" id="dayStats">0 / 0 done</span>
+        </div>
+        <div class="timeline" id="timeline"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "day_calendar_todo_v1";
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6 AM (6) to 10 PM (22)
+
+    const DEFAULT_ACTIVITIES = [
+      { name: "AP Physics", duration: 2 },
+      { name: "SAT", duration: 1 },
+      { name: "Soccer", duration: 1 },
+      { name: "2-Mile Run", duration: 1 },
+      { name: "Workout at Home", duration: 1 },
+      { name: "Taekwondo", duration: 1 }
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: crypto.randomUUID(), title: "AP Physics", day: "Monday", startHour: 16, duration: 2, done: false },
+      { id: crypto.randomUUID(), title: "2-Mile Run", day: "Monday", startHour: 18, duration: 1, done: false },
+      { id: crypto.randomUUID(), title: "SAT", day: "Tuesday", startHour: 17, duration: 1, done: false },
+      { id: crypto.randomUUID(), title: "Workout at Home", day: "Tuesday", startHour: 18, duration: 1, done: false },
+      { id: crypto.randomUUID(), title: "Soccer", day: "Wednesday", startHour: 17, duration: 1, done: false },
+      { id: crypto.randomUUID(), title: "Taekwondo", day: "Thursday", startHour: 17, duration: 1, done: false },
+      { id: crypto.randomUUID(), title: "SAT", day: "Saturday", startHour: 9, duration: 1, done: false },
+      { id: crypto.randomUUID(), title: "AP Physics", day: "Saturday", startHour: 10, duration: 2, done: false }
+    ];
+
+    let state = loadState();
+    let activeDay = "Monday";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        activities: structuredClone(DEFAULT_ACTIVITIES),
+        tasks: structuredClone(DEFAULT_TASKS)
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatHour(h) {
+      const suffix = h >= 12 ? "PM" : "AM";
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${hour12}:00 ${suffix}`;
+    }
+
+    function populateSelectors() {
+      const activitySelect = document.getElementById("activitySelect");
+      const currentVal = activitySelect.value;
+      activitySelect.innerHTML = "";
+      state.activities.forEach((act) => {
+        const opt = document.createElement("option");
+        opt.value = act.name;
+        opt.textContent = `${act.name} (${act.duration} hr${act.duration === 1 ? "" : "s"})`;
+        activitySelect.appendChild(opt);
+      });
+      if (currentVal && state.activities.some((a) => a.name === currentVal)) {
+        activitySelect.value = currentVal;
+      }
+      syncDurationFromActivity();
+
+      const hourSelect = document.getElementById("hourSelect");
+      if (!hourSelect.options.length) {
+        HOURS.forEach((h) => {
+          const opt = document.createElement("option");
+          opt.value = h;
+          opt.textContent = formatHour(h);
+          if (h === 16) opt.selected = true;
+          hourSelect.appendChild(opt);
+        });
+      }
+    }
+
+    function syncDurationFromActivity() {
+      const selectedName = document.getElementById("activitySelect").value;
+      const found = state.activities.find((a) => a.name === selectedName);
+      if (found) {
+        document.getElementById("durationInput").value = found.duration;
+      }
+    }
+
+    function renderTabs() {
+      const container = document.getElementById("dayTabs");
+      container.innerHTML = "";
+      DAYS.forEach((day) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `day-tab ${day === activeDay ? "active" : ""}`;
+        btn.textContent = day;
+        btn.addEventListener("click", () => {
+          activeDay = day;
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTimeline() {
+      document.getElementById("activeDayTitle").textContent = activeDay;
+      const dayTasks = state.tasks.filter((t) => t.day === activeDay);
+      const doneCount = dayTasks.filter((t) => t.done).length;
+      document.getElementById("dayStats").textContent = `${doneCount} / ${dayTasks.length} done`;
+
+      const timeline = document.getElementById("timeline");
+      timeline.innerHTML = "";
+
+      HOURS.forEach((hour) => {
+        const row = document.createElement("div");
+        row.className = "hour-row";
+
+        const label = document.createElement("div");
+        label.className = "hour-label";
+        label.textContent = formatHour(hour);
+
+        const slot = document.createElement("div");
+        slot.className = "hour-slot";
+
+        dayTasks
+          .filter((t) => t.startHour === hour)
+          .forEach((task) => {
+            const block = document.createElement("div");
+            block.className = `task-block ${task.done ? "done" : ""}`;
+
+            const left = document.createElement("div");
+            left.className = "task-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = task.done;
+            checkbox.addEventListener("change", () => {
+              task.done = checkbox.checked;
+              saveState();
+              renderTimeline();
+            });
+
+            const info = document.createElement("div");
+            const title = document.createElement("div");
+            title.className = "task-title";
+            title.textContent = task.title;
+
+            const meta = document.createElement("div");
+            meta.className = "task-meta";
+            meta.textContent = `${formatHour(task.startHour)} · ${task.duration} hr${task.duration === 1 ? "" : "s"}`;
+
+            info.appendChild(title);
+            info.appendChild(meta);
+            left.appendChild(checkbox);
+            left.appendChild(info);
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-danger";
+            delBtn.textContent = "Remove";
+            delBtn.addEventListener("click", () => {
+              state.tasks = state.tasks.filter((item) => item.id !== task.id);
+              saveState();
+              renderTimeline();
+            });
+
+            block.appendChild(left);
+            block.appendChild(delBtn);
+            slot.appendChild(block);
+          });
+
+        row.appendChild(label);
+        row.appendChild(slot);
+        timeline.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      populateSelectors();
+      renderTabs();
+      renderTimeline();
+    }
+
+    document.getElementById("activitySelect").addEventListener("change", syncDurationFromActivity);
+
+    document.getElementById("scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("activitySelect").value;
+      const day = document.getElementById("daySelect").value;
+      const startHour = Number(document.getElementById("hourSelect").value);
+      const duration = Number(document.getElementById("durationInput").value);
+
+      state.tasks.push({
+        id: crypto.randomUUID(),
+        title,
+        day,
+        startHour,
+        duration,
+        done: false
+      });
+
+      activeDay = day;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("customActivityForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("customName");
+      const durInput = document.getElementById("customDuration");
+      const name = nameInput.value.trim();
+      const duration = Number(durInput.value);
+      if (!name) return;
+
+      const existing = state.activities.find((a) => a.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.duration = duration;
+      } else {
+        state.activities.push({ name, duration });
+      }
+
+      nameInput.value = "";
+      durInput.value = "1";
+      saveState();
+      populateSelectors();
+      document.getElementById("activitySelect").value = existing ? existing.name : name;
+      syncDurationFromActivity();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = {
+        activities: structuredClone(DEFAULT_ACTIVITIES),
+        tasks: structuredClone(DEFAULT_TASKS)
+      };
+      saveState();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
